@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="generator" content="biblio-envies">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Liste d'envies</title>
+<style>
+body { margin: 0; background: #0b1020; color: #ebeefa; font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 1000px; margin: 0 auto; padding: 1rem; }
+h1, h2 { font-family: Georgia, serif; }
+button { font: inherit; padding: .6rem .8rem; border-radius: 8px; border: 1px solid #27304d; background: #141b30; color: inherit; }
+button { cursor: pointer; background: #f0c35c; color: #221a02; border: 0; }
+.shelves { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); row-gap: 1.4rem; perspective: 900px; }
+.book { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; background: none; color: inherit; padding: 0 8px; border-radius: 0; border-bottom: 12px solid #4a3426; }
+.cover { width: 110px; aspect-ratio: 2 / 3; border-radius: 2px 4px 4px 2px; box-shadow: 5px 4px 0 #d8d2c4, 9px 8px 14px rgba(0,0,0,.6); transform: rotateY(-14deg); transition: transform .2s; object-fit: cover; }
+.book:hover .cover, .book:focus-visible .cover { transform: rotateY(0) translateY(-6px); }
+.plain { display: grid; place-items: center; background: #1d2a5b; padding: .4rem; box-sizing: border-box; font: 700 .85rem Georgia, serif; text-align: center; }
+dialog { background: #141b30; color: inherit; border: 1px solid #27304d; border-radius: 14px; max-width: min(520px, 92vw); }
+dialog::backdrop { background: rgba(0,0,0,.7); }
+.muted { color: #9aa5c4; }
+.pre { white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<main id="main">
+<p id="state" role="status" class="muted">Ouverture...</p>
+</main>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const el = (tag, props, ...children) => { const n = Object.assign(document.createElement(tag), props); n.append(...children.filter(Boolean)); return n; };
+
+function picture(book) {
+  return book.cover ? el('img', { className: 'cover', src: book.cover, alt: '' })
+    : el('span', { className: 'cover plain', textContent: book.title });
+}
+
+function open(book) {
+  const dialog = el('dialog', {}, el('h2', { textContent: book.title }), el('p', { textContent: book.authors.join(', ') }),
+    el('p', { className: 'muted', textContent: [book.publisher, book.isbn && 'ISBN ' + book.isbn].filter(Boolean).join(' · ') }),
+    book.summary && el('p', { className: 'pre', textContent: book.summary }));
+  const shut = el('button', { textContent: 'Fermer', onclick: () => dialog.close() });
+  dialog.append(shut);
+  dialog.addEventListener('close', () => dialog.remove());
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+(async () => {
+  try {
+    const list = await (await fetch('data.json', { cache: 'no-store' })).json();
+    $('main').replaceChildren(el('h1', { textContent: "Liste d'envies" }),
+      el('p', { className: 'muted', textContent: list.books.length + ' livres · mise à jour le ' + new Date(list.date).toLocaleDateString('fr-FR') }),
+      el('div', { className: 'shelves' }, ...list.books.map((book) => el('button', { className: 'book', title: book.title,
+        ariaLabel: book.title, onclick: () => open(book) }, picture(book)))));
+  } catch {
+    $('state').textContent = 'Liste indisponible.';
+  }
+})();
+</script>
+</body>
+</html>
